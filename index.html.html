@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IBKR Projekcija Portfolija</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent-1: #38bdf8;
+      --accent-2: #34d399;
+      --accent-3: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 14px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.18rem;
+      font-weight: 700;
+    }
+
+    .c1 { color: var(--accent-1); }
+    .c2 { color: var(--accent-2); }
+    .c3 { color: var(--accent-3); }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .control {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .control-top span:first-child {
+      color: var(--muted);
+    }
+
+    .control-top span:last-child {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-1);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    button:hover {
+      opacity: 0.92;
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: right;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>IBKR Projekcija Portfolija (Baza + Satelit)</h1>
+      <p>Interaktivni kalkulator za poređenje jednokratnog ulaza, redovnog DCA ritma i dodatnog satelitskog budžeta.</p>
+    </header>
+
+    <!-- GRAFIK 1: Glavni scenario (Početni ulog + Mesečni DCA vs Samo DCA) -->
+    <section class="card" id="chart-card-1">
+      <div class="card-header">
+        <div class="card-title">1. Glavna baza: Početni ulog + Mesečno vs. Samo DCA</div>
+        <div class="btn-row">
+          <button class="secondary" onclick="resetMain()">Resetuj</button>
+          <button onclick="addScenarioCard()">+ Dodaj novi grafik ispod</button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="stat-label">Ukupno uloženo (Kombinovano)</div>
+          <div class="stat-value" id="m-invested">18,000 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Kombinovano na kraju</div>
+          <div class="stat-value c1" id="m-combo-end">31,082 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Samo mesečni DCA na kraju</div>
+          <div class="stat-value c2" id="m-dca-end">18,128 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Razlika u korist kombinacije</div>
+          <div class="stat-value c3" id="m-diff">+12,954 €</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="svg-main" viewBox="0 0 860 320" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background: var(--accent-1);"></span> Početni ulog + mesečno</div>
+          <div class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Samo mesečni DCA</div>
+          <div class="legend-item"><span class="dot" style="background: var(--accent-3);"></span> Uložena glavnica (Kombinovano)</div>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="control">
+          <div class="control-top"><span>Početni ulog odmah</span><span id="lbl-init">6,000 €</span></div>
+          <input type="range" id="inp-init" min="0" max="20000" step="500" value="6000" oninput="renderMain()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Mesečna uplata (DCA)</span><span id="lbl-monthly">100 €</span></div>
+          <input type="range" id="inp-monthly" min="50" max="1000" step="25" value="100" oninput="renderMain()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Godišnji prinos (%)</span><span id="lbl-rate">8.0%</span></div>
+          <input type="range" id="inp-rate" min="2" max="15" step="0.5" value="8" oninput="renderMain()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Period (godine)</span><span id="lbl-years">10 god.</span></div>
+          <input type="range" id="inp-years" min="1" max="25" step="1" value="10" oninput="renderMain()" />
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Godina</th>
+              <th>Uloženo (Komb.)</th>
+              <th>Kombinovano</th>
+              <th>Samo DCA</th>
+              <th>Razlika</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-main"></tbody>
+        </table>
+      </div>
+
+      <p class="footer-note">*Bruto projekcija pre poreza na kapitalnu dobit (u Srbiji 0% posle 10 godina neprekidnog držanja hartije od vrednosti).</p>
+    </section>
+
+    <!-- GRAFIK 2: Core + Satellite (Baza + Povremeni satelit na svaka 3 meseca) -->
+    <section class="card" id="chart-card-2">
+      <div class="card-header">
+        <div class="card-title">2. Core + Satellite: Baza + Povremeni satelit (kvartalno)</div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="stat-label">Ukupno uloženo (Core + Satelit)</div>
+          <div class="stat-value" id="s-invested">20,000 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Core + Satelit ukupno</div>
+          <div class="stat-value c1" id="s-total-end">31,452 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Samo Core (baza)</div>
+          <div class="stat-value c2" id="s-core-end">18,128 €</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Doprinos satelita</div>
+          <div class="stat-value c3" id="s-sat-end">13,324 €</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="svg-sat" viewBox="0 0 860 300" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background: var(--accent-1);"></span> Core + Satelit ukupno</div>
+          <div class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Samo Core (baza)</div>
+          <div class="legend-item"><span class="dot" style="background: var(--accent-3);"></span> Samo Satelit džep</div>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="control">
+          <div class="control-top"><span>Core mesečno (€)</span><span id="lbl-core-mo">100 €</span></div>
+          <input type="range" id="inp-core-mo" min="50" max="500" step="25" value="100" oninput="renderSat()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Core prinos (%)</span><span id="lbl-core-r">8.0%</span></div>
+          <input type="range" id="inp-core-r" min="3" max="14" step="0.5" value="8" oninput="renderSat()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Satelit na 3 meseca (€)</span><span id="lbl-sat-q">200 €</span></div>
+          <input type="range" id="inp-sat-q" min="0" max="1000" step="50" value="200" oninput="renderSat()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Satelit prinos (%)</span><span id="lbl-sat-r">10.0%</span></div>
+          <input type="range" id="inp-sat-r" min="0" max="20" step="0.5" value="10" oninput="renderSat()" />
+        </div>
+        <div class="control">
+          <div class="control-top"><span>Period (godine)</span><span id="lbl-sat-y">10 god.</span></div>
+          <input type="range" id="inp-sat-y" min="1" max="25" step="1" value="10" oninput="renderSat()" />
+        </div>
+      </div>
+    </section>
+
+    <div id="extra-cards"></div>
+  </div>
+
+  <script>
+    function fmtEur(val) {
+      return Math.round(val).toLocaleString("en-US") + " €";
+    }
+
+    function calcSeriesMain(initSum, monthly, annualRate, years) {
+      const rm = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+      const pts = [];
+      for (let y = 0; y <= years; y++) {
+        const m = y * 12;
+        const fvInit = initSum * Math.pow(1 + annualRate / 100, y);
+        const fvDca = annualRate > 0 && m > 0
+          ? monthly * (1 + rm) * ((Math.pow(1 + rm, m) - 1) / rm)
+          : monthly * m;
+        pts.push({
+          year: y,
+          invested: initSum + monthly * m,
+          combo: fvInit + fvDca,
+          dca: fvDca
+        });
+      }
+      return pts;
+    }
+
+    function drawMultiLineChart(svgId, labels, seriesList) {
+      const svg = document.getElementById(svgId);
+      const W = 860, H = 300;
+      const padL = 68, padR = 20, padT = 20, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let maxVal = 1000;
+      seriesList.forEach(s => {
+        s.values.forEach(v => { if (v > maxVal) maxVal = v; });
+      });
+      maxVal = Math.ceil(maxVal / 1000) * 1000;
+
+      const n = labels.length;
+      const getX = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+      const getY = v => padT + plotH - (v / maxVal) * plotH;
+
+      let html = "";
+      const gridSteps = 4;
+      for (let g = 0; g <= gridSteps; g++) {
+        const val = (maxVal / gridSteps) * g;
+        const y = getY(val);
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1" />`;
+        html += `<text x="${padL - 8}" y="${y + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${Math.round(val / 1000)}k €</text>`;
+      }
+
+      labels.forEach((lbl, i) => {
+        if (n <= 12 || i % 2 === 0 || i === n - 1) {
+          const x = getX(i);
+          html += `<text x="${x}" y="${H - 10}" fill="#94a3b8" font-size="11" text-anchor="middle">${lbl}g</text>`;
+        }
+      });
+
+      seriesList.forEach(s => {
+        const coords = s.values.map((v, i) => `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`);
+        if (s.fill) {
+          const areaCoords = `${getX(0).toFixed(1)},${getY(0).toFixed(1)} ` + coords.join(" ") + ` ${getX(n - 1).toFixed(1)},${getY(0).toFixed(1)}`;
+          html += `<polygon points="${areaCoords}" fill="${s.color}" fill-opacity="0.12" />`;
+        }
+        html += `<polyline fill="none" stroke="${s.color}" stroke-width="2.6" stroke-dasharray="${s.dash || ''}" points="${coords.join(" ")}" />`;
+        const lastX = getX(n - 1);
+        const lastY = getY(s.values[n - 1]);
+        html += `<circle cx="${lastX}" cy="${lastY}" r="4" fill="${s.color}" />`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function renderMain() {
+      const initSum = Number(document.getElementById("inp-init").value);
+      const monthly = Number(document.getElementById("inp-monthly").value);
+      const rate = Number(document.getElementById("inp-rate").value);
+      const years = Number(document.getElementById("inp-years").value);
+
+      document.getElementById("lbl-init").textContent = fmtEur(initSum);
+      document.getElementById("lbl-monthly").textContent = fmtEur(monthly);
+      document.getElementById("lbl-rate").textContent = rate.toFixed(1) + "%";
+      document.getElementById("lbl-years").textContent = years + " god.";
+
+      const pts = calcSeriesMain(initSum, monthly, rate, years);
+      const last = pts[pts.length - 1];
+
+      document.getElementById("m-invested").textContent = fmtEur(last.invested);
+      document.getElementById("m-combo-end").textContent = fmtEur(last.combo);
+      document.getElementById("m-dca-end").textContent = fmtEur(last.dca);
+      document.getElementById("m-diff").textContent = (last.combo - last.dca >= 0 ? "+" : "") + fmtEur(last.combo - last.dca);
+
+      drawMultiLineChart(
+        "svg-main",
+        pts.map(p => p.year),
+        [
+          { values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
+          { values: pts.map(p => p.dca), color: "#34d399", fill: false },
+          { values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
+        ]
+      );
+
+      const tbody = document.getElementById("tbl-main");
+      tbody.innerHTML = pts.filter(p => p.year > 0).map(p => `
+        <tr>
+          <td>${p.year}. god.</td>
+          <td>${fmtEur(p.invested)}</td>
+          <td class="c1">${fmtEur(p.combo)}</td>
+          <td class="c2">${fmtEur(p.dca)}</td>
+          <td class="c3">+${fmtEur(p.combo - p.dca)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function resetMain() {
+      document.getElementById("inp-init").value = 6000;
+      document.getElementById("inp-monthly").value = 100;
+      document.getElementById("inp-rate").value = 8;
+      document.getElementById("inp-years").value = 10;
+      renderMain();
+    }
+
+    function renderSat() {
+      const coreMo = Number(document.getElementById("inp-core-mo").value);
+      const coreR = Number(document.getElementById("inp-core-r").value);
+      const satQ = Number(document.getElementById("inp-sat-q").value);
+      const satR = Number(document.getElementById("inp-sat-r").value);
+      const years = Number(document.getElementById("inp-sat-y").value);
+
+      document.getElementById("lbl-core-mo").textContent = fmtEur(coreMo);
+      document.getElementById("lbl-core-r").textContent = coreR.toFixed(1) + "%";
+      document.getElementById("lbl-sat-q").textContent = fmtEur(satQ);
+      document.getElementById("lbl-sat-r").textContent = satR.toFixed(1) + "%";
+      document.getElementById("lbl-sat-y").textContent = years + " god.";
+
+      const rmCore = Math.pow(1 + coreR / 100, 1 / 12) - 1;
+      const rqSat = Math.pow(1 + satR / 100, 1 / 4) - 1;
+
+      const labels = [], coreArr = [], satArr = [], totArr = [];
+      for (let y = 0; y <= years; y++) {
+        const m = y * 12;
+        const q = y * 4;
+        const fvCore = coreR > 0 && m > 0 ? coreMo * (1 + rmCore) * ((Math.pow(1 + rmCore, m) - 1) / rmCore) : coreMo * m;
+        const fvSat = satR > 0 && q > 0 ? satQ * (1 + rqSat) * ((Math.pow(1 + rqSat, q) - 1) / rqSat) : satQ * q;
+        labels.push(y);
+        coreArr.push(fvCore);
+        satArr.push(fvSat);
+        totArr.push(fvCore + fvSat);
+      }
+
+      const invested = coreMo * 12 * years + satQ * 4 * years;
+      document.getElementById("s-invested").textContent = fmtEur(invested);
+      document.getElementById("s-total-end").textContent = fmtEur(totArr[totArr.length - 1]);
+      document.getElementById("s-core-end").textContent = fmtEur(coreArr[coreArr.length - 1]);
+      document.getElementById("s-sat-end").textContent = fmtEur(satArr[satArr.length - 1]);
+
+      drawMultiLineChart(
+        "svg-sat",
+        labels,
+        [
+          { values: totArr, color: "#38bdf8", fill: true },
+          { values: coreArr, color: "#34d399", fill: false },
+          { values: satArr, color: "#f59e0b", fill: false }
+        ]
+      );
+    }
+
+    let extraCount = 2;
+    function addScenarioCard() {
+      extraCount++;
+      const id = extraCount;
+      const wrap = document.getElementById("extra-cards");
+      const sec = document.createElement("section");
+      sec.className = "card";
+      sec.id = "extra-card-" + id;
+      sec.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">${id}. Dodatni scenario (npr. Zlato / Drugi ETF / Rezerva)</div>
+          <button class="secondary" onclick="document.getElementById('extra-card-${id}').remove()">Ukloni</button>
+        </div>
+        <div class="summary-grid">
+          <div class="stat">
+            <div class="stat-label">Ukupno uloženo</div>
+            <div class="stat-value" id="ex-inv-${id}">12,000 €</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Vrednost na kraju</div>
+            <div class="stat-value c1" id="ex-end-${id}">25,907 €</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="svg-ex-${id}" viewBox="0 0 860 260" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="sliders-grid">
+          <div class="control">
+            <div class="control-top"><span>Početni ulog (€)</span><span id="lbl-ex-init-${id}">12,000 €</span></div>
+            <input type="range" id="inp-ex-init-${id}" min="0" max="30000" step="500" value="12000" oninput="renderExtra(${id})" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Mesečno (€)</span><span id="lbl-ex-mo-${id}">0 €</span></div>
+            <input type="range" id="inp-ex-mo-${id}" min="0" max="1000" step="25" value="0" oninput="renderExtra(${id})" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Prinos (%)</span><span id="lbl-ex-r-${id}">8.0%</span></div>
+            <input type="range" id="inp-ex-r-${id}" min="1" max="18" step="0.5" value="8" oninput="renderExtra(${id})" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Godine</span><span id="lbl-ex-y-${id}">10 god.</span></div>
+            <input type="range" id="inp-ex-y-${id}" min="1" max="25" step="1" value="10" oninput="renderExtra(${id})" />
+          </div>
+        </div>
+      `;
+      wrap.appendChild(sec);
+      renderExtra(id);
+    }
+
+    function renderExtra(id) {
+      const initSum = Number(document.getElementById(`inp-ex-init-${id}`).value);
+      const mo = Number(document.getElementById(`inp-ex-mo-${id}`).value);
+      const r = Number(document.getElementById(`inp-ex-r-${id}`).value);
+      const y = Number(document.getElementById(`inp-ex-y-${id}`).value);
+
+      document.getElementById(`lbl-ex-init-${id}`).textContent = fmtEur(initSum);
+      document.getElementById(`lbl-ex-mo-${id}`).textContent = fmtEur(mo);
+      document.getElementById(`lbl-ex-r-${id}`).textContent = r.toFixed(1) + "%";
+      document.getElementById(`lbl-ex-y-${id}`).textContent = y + " god.";
+
+      const pts = calcSeriesMain(initSum, mo, r, y);
+      const last = pts[pts.length - 1];
+      document.getElementById(`ex-inv-${id}`).textContent = fmtEur(last.invested);
+      document.getElementById(`ex-end-${id}`).textContent = fmtEur(last.combo);
+
+      drawMultiLineChart(
+        `svg-ex-${id}`,
+        pts.map(p => p.year),
+        [
+          { values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
+          { values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
+        ]
+      );
+    }
+
+    renderMain();
+    renderSat();
+  </script>
+</body>
+</html>
