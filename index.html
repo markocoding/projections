@@ -32,8 +32,71 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1280px;
       margin: 0 auto;
+    }
+
+    .page-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(210px, 250px);
+      align-items: start;
+      gap: 20px;
+    }
+
+    .glossary {
+      position: sticky;
+      top: 20px;
+    }
+
+    .glossary-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .glossary-item {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .glossary-item:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .glossary-item dt {
+      color: var(--accent-1);
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .glossary-item dd {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .conclusion-copy {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.8;
+    }
+
+    .conclusion-copy strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 850px) {
+      .page-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .glossary {
+        position: static;
+      }
+
+      .glossary-list {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
     }
 
     header {
@@ -101,6 +164,7 @@
     .c1 { color: var(--accent-1); }
     .c2 { color: var(--accent-2); }
     .c3 { color: var(--accent-3); }
+    .c4 { color: #a78bfa; }
 
     .chart-wrap {
       position: relative;
@@ -110,6 +174,23 @@
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 16px;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      z-index: 2;
+      display: none;
+      max-width: calc(100% - 16px);
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      pointer-events: none;
+      white-space: pre-line;
     }
 
     svg {
@@ -151,6 +232,31 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 11px 12px;
+    }
+
+    .withdrawal-panel {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .withdrawal-panel .card-title {
+      margin-bottom: 4px;
+    }
+
+    .withdrawal-panel > p {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .withdrawal-panel .sliders-grid {
+      margin-top: 12px;
+    }
+
+    .withdrawal-panel .control {
+      background: var(--card);
     }
 
     .control-top {
@@ -236,14 +342,16 @@
 <body>
   <div class="container">
     <header>
-      <h1>IBKR Projekcija Portfolija (Baza + Satelit)</h1>
-      <p>Interaktivni kalkulator za poređenje jednokratnog ulaza, redovnog DCA ritma i dodatnog satelitskog budžeta.</p>
+      <h1>IBKR Projekcija Portfolija</h1>
+      <p>Interaktivni kalkulator za procenu početnog i redovnog mesečnog ulaganja kroz vreme.</p>
     </header>
 
-    <!-- GRAFIK 1: Glavni scenario (Početni ulog + Mesečni DCA vs Samo DCA) -->
+    <div class="page-layout">
+      <main class="content">
+    <!-- Glavni scenario: početni ulog + mesečni DCA naspram samo DCA -->
     <section class="card" id="chart-card-1">
       <div class="card-header">
-        <div class="card-title">1. Glavna baza: Početni ulog + Mesečno vs. Samo DCA</div>
+        <div class="card-title">Glavna projekcija: Početni ulog + mesečno vs. samo DCA</div>
         <div class="btn-row">
           <button class="secondary" onclick="resetMain()">Resetuj</button>
           <button onclick="addScenarioCard()">+ Dodaj novi grafik ispod</button>
@@ -271,11 +379,8 @@
 
       <div class="chart-wrap">
         <svg id="svg-main" viewBox="0 0 860 320" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="legend">
-          <div class="legend-item"><span class="dot" style="background: var(--accent-1);"></span> Početni ulog + mesečno</div>
-          <div class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Samo mesečni DCA</div>
-          <div class="legend-item"><span class="dot" style="background: var(--accent-3);"></span> Uložena glavnica (Kombinovano)</div>
-        </div>
+        <div class="legend"></div>
+        <div class="chart-tooltip" role="tooltip"></div>
       </div>
 
       <div class="sliders-grid">
@@ -285,7 +390,7 @@
         </div>
         <div class="control">
           <div class="control-top"><span>Mesečna uplata (DCA)</span><span id="lbl-monthly">100 €</span></div>
-          <input type="range" id="inp-monthly" min="50" max="1000" step="25" value="100" oninput="renderMain()" />
+          <input type="range" id="inp-monthly" min="0" max="1000" step="25" value="100" oninput="renderMain()" />
         </div>
         <div class="control">
           <div class="control-top"><span>Godišnji prinos (%)</span><span id="lbl-rate">8.0%</span></div>
@@ -293,9 +398,29 @@
         </div>
         <div class="control">
           <div class="control-top"><span>Period (godine)</span><span id="lbl-years">10 god.</span></div>
-          <input type="range" id="inp-years" min="1" max="25" step="1" value="10" oninput="renderMain()" />
+          <input type="range" id="inp-years" min="1" max="35" step="1" value="10" oninput="renderMain()" />
         </div>
       </div>
+
+      <section class="withdrawal-panel" aria-labelledby="change-title">
+        <h2 class="card-title" id="change-title">Povlačenje i novi DCA</h2>
+        <p>Na kraju izabrane godine možete povući novac. Od naredne godine novi mesečni DCA zamenjuje dosadašnji. Novi DCA prati glavni iznos dok ga posebno ne pomerite.</p>
+        <div class="sliders-grid">
+          <div class="control">
+            <label class="control-top" for="inp-event-year"><span>Godina promene</span><span id="lbl-event-year">5 god.</span></label>
+            <input type="range" id="inp-event-year" min="1" max="10" step="1" value="5" oninput="renderMain()" />
+          </div>
+          <div class="control">
+            <label class="control-top" for="inp-withdrawal-amount"><span>Povlačenje (€)</span><span id="lbl-withdrawal-amount">0 €</span></label>
+            <input type="range" id="inp-withdrawal-amount" min="0" max="100000" step="500" value="0" oninput="renderMain()" />
+          </div>
+          <div class="control">
+            <label class="control-top" for="inp-new-monthly"><span>Novi mesečni DCA</span><span id="lbl-new-monthly">100 €</span></label>
+            <input type="range" id="inp-new-monthly" min="0" max="1000" step="25" value="100" oninput="this.dataset.customized = 'true'; renderMain()" />
+          </div>
+        </div>
+        <p class="footer-note">Ako je uneti iznos veći od stanja u izabranoj godini, povlačenje se ograničava na vrednost portfolija.</p>
+      </section>
 
       <div style="overflow-x:auto;">
         <table>
@@ -304,6 +429,7 @@
               <th>Godina</th>
               <th>Uloženo (Komb.)</th>
               <th>Kombinovano</th>
+              <th id="th-adjusted" style="display:none;">Nakon promene</th>
               <th>Samo DCA</th>
               <th>Razlika</th>
             </tr>
@@ -315,65 +441,82 @@
       <p class="footer-note">*Bruto projekcija pre poreza na kapitalnu dobit (u Srbiji 0% posle 10 godina neprekidnog držanja hartije od vrednosti).</p>
     </section>
 
-    <!-- GRAFIK 2: Core + Satellite (Baza + Povremeni satelit na svaka 3 meseca) -->
-    <section class="card" id="chart-card-2">
+    <section class="card" aria-labelledby="conclusion-title">
       <div class="card-header">
-        <div class="card-title">2. Core + Satellite: Baza + Povremeni satelit (kvartalno)</div>
+        <h2 class="card-title" id="conclusion-title">Zaključak simulacije</h2>
       </div>
-
-      <div class="summary-grid">
-        <div class="stat">
-          <div class="stat-label">Ukupno uloženo (Core + Satelit)</div>
-          <div class="stat-value" id="s-invested">20,000 €</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Core + Satelit ukupno</div>
-          <div class="stat-value c1" id="s-total-end">31,452 €</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Samo Core (baza)</div>
-          <div class="stat-value c2" id="s-core-end">18,128 €</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Doprinos satelita</div>
-          <div class="stat-value c3" id="s-sat-end">13,324 €</div>
-        </div>
-      </div>
-
-      <div class="chart-wrap">
-        <svg id="svg-sat" viewBox="0 0 860 300" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="legend">
-          <div class="legend-item"><span class="dot" style="background: var(--accent-1);"></span> Core + Satelit ukupno</div>
-          <div class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Samo Core (baza)</div>
-          <div class="legend-item"><span class="dot" style="background: var(--accent-3);"></span> Samo Satelit džep</div>
-        </div>
-      </div>
-
-      <div class="sliders-grid">
-        <div class="control">
-          <div class="control-top"><span>Core mesečno (€)</span><span id="lbl-core-mo">100 €</span></div>
-          <input type="range" id="inp-core-mo" min="50" max="500" step="25" value="100" oninput="renderSat()" />
-        </div>
-        <div class="control">
-          <div class="control-top"><span>Core prinos (%)</span><span id="lbl-core-r">8.0%</span></div>
-          <input type="range" id="inp-core-r" min="3" max="14" step="0.5" value="8" oninput="renderSat()" />
-        </div>
-        <div class="control">
-          <div class="control-top"><span>Satelit na 3 meseca (€)</span><span id="lbl-sat-q">200 €</span></div>
-          <input type="range" id="inp-sat-q" min="0" max="1000" step="50" value="200" oninput="renderSat()" />
-        </div>
-        <div class="control">
-          <div class="control-top"><span>Satelit prinos (%)</span><span id="lbl-sat-r">10.0%</span></div>
-          <input type="range" id="inp-sat-r" min="0" max="20" step="0.5" value="10" oninput="renderSat()" />
-        </div>
-        <div class="control">
-          <div class="control-top"><span>Period (godine)</span><span id="lbl-sat-y">10 god.</span></div>
-          <input type="range" id="inp-sat-y" min="1" max="25" step="1" value="10" oninput="renderSat()" />
-        </div>
-      </div>
+      <p class="conclusion-copy">
+        Ulaganjem <strong id="conclusion-init">6,000 €</strong> kao početnog uloga i
+        <strong id="conclusion-monthly">100 €</strong> mesečno tokom
+        <strong id="conclusion-years">10 god.</strong>, uz pretpostavljeni godišnji prinos od
+        <strong id="conclusion-rate">8.0%</strong>, ukupno bi bilo uloženo
+        <strong id="conclusion-invested" class="c3">18,000 €</strong>.
+        Projekcija kombinovane vrednosti na kraju perioda iznosi
+        <strong id="conclusion-combo" class="c1">31,082 €</strong>, dok bi samo mesečni DCA dostigao
+        <strong id="conclusion-dca" class="c2">18,128 €</strong>.
+        Razlika u korist kombinovanog ulaganja bila bi
+        <strong id="conclusion-diff" class="c3">+12,954 €</strong>.
+      </p>
+      <p class="conclusion-copy" id="adjustment-conclusion" style="display:none;">
+        Nakon povlačenja <strong id="conclusion-withdrawal-amount">0 €</strong> i promene DCA na
+        <strong id="conclusion-new-monthly">0 €</strong> od godine
+        <strong id="conclusion-event-year">5 god.</strong>, projekcija kombinovane vrednosti na kraju perioda bila bi
+        <strong id="conclusion-adjusted-end" class="c4">0 €</strong>.
+        <span id="adjustment-cap-note" style="display:none;">Povlačenje je ograničeno na iznos raspoloživ u portfoliju te godine.</span>
+      </p>
+      <p class="footer-note">*Ovo je matematička projekcija na osnovu unetog prinosa, a ne garancija budućih rezultata.</p>
     </section>
 
     <div id="extra-cards"></div>
+      </main>
+      <aside class="card glossary" aria-labelledby="glossary-title">
+        <div class="card-header">
+          <h2 class="card-title" id="glossary-title">Pojmovnik ulaganja</h2>
+        </div>
+        <dl class="glossary-list">
+          <div class="glossary-item">
+            <dt>DCA</dt>
+            <dd>Redovno ulaganje unapred određenog iznosa, bez obzira na trenutnu cenu. Kupovina se raspoređuje kroz vreme.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>ETF</dt>
+            <dd>Fond kojim se trguje na berzi; često prati indeks i može obuhvatati mnogo različitih hartija od vrednosti.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Diversifikacija</dt>
+            <dd>Raspodela ulaganja na različitu imovinu radi smanjenja zavisnosti od jednog instrumenta ili tržišta.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Složeni prinos</dt>
+            <dd>Prinos koji se vremenom ostvaruje i na ranije ostvarene prinose, kao i na početni ulog.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Volatilnost</dt>
+            <dd>Stepen i brzina promena cene; veća volatilnost znači veće oscilacije, u oba smera.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Dividenda</dt>
+            <dd>Deo dobiti koji kompanija može isplatiti akcionarima. Iznos i isplata nisu zagarantovani.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Rebalansiranje</dt>
+            <dd>Vraćanje udela različite imovine u portfoliju na željeni odnos.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Tržišni nalog</dt>
+            <dd>Nalog za kupovinu ili prodaju po trenutno dostupnoj ceni; konačna cena može odstupati.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Limitirani nalog</dt>
+            <dd>Nalog sa zadatom najvišom kupovnom ili najnižom prodajnom cenom; izvršenje nije zagarantovano.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>Spread</dt>
+            <dd>Razlika između najbolje ponuđene kupovne i prodajne cene instrumenta.</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
   </div>
 
   <script>
@@ -381,15 +524,20 @@
       return Math.round(val).toLocaleString("en-US") + " €";
     }
 
+    function calcDcaFutureValue(monthly, annualRate, months) {
+      if (annualRate > 0 && months > 0) {
+        const rm = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+        return monthly * (1 + rm) * ((Math.pow(1 + rm, months) - 1) / rm);
+      }
+      return monthly * months;
+    }
+
     function calcSeriesMain(initSum, monthly, annualRate, years) {
-      const rm = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
       const pts = [];
       for (let y = 0; y <= years; y++) {
         const m = y * 12;
         const fvInit = initSum * Math.pow(1 + annualRate / 100, y);
-        const fvDca = annualRate > 0 && m > 0
-          ? monthly * (1 + rm) * ((Math.pow(1 + rm, m) - 1) / rm)
-          : monthly * m;
+        const fvDca = calcDcaFutureValue(monthly, annualRate, m);
         pts.push({
           year: y,
           invested: initSum + monthly * m,
@@ -400,22 +548,57 @@
       return pts;
     }
 
+    const chartVisibility = Object.create(null);
+
     function drawMultiLineChart(svgId, labels, seriesList) {
       const svg = document.getElementById(svgId);
       const W = 860, H = 300;
       const padL = 68, padR = 20, padT = 20, padB = 34;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      const visibility = chartVisibility[svgId] || (chartVisibility[svgId] = Object.create(null));
 
       let maxVal = 1000;
       seriesList.forEach(s => {
+        if (typeof visibility[s.name] !== "boolean") {
+          visibility[s.name] = true;
+        }
+        if (!visibility[s.name]) return;
         s.values.forEach(v => { if (v > maxVal) maxVal = v; });
       });
       maxVal = Math.ceil(maxVal / 1000) * 1000;
+      const visibleSeries = seriesList.filter(s => visibility[s.name]);
 
       const n = labels.length;
       const getX = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
       const getY = v => padT + plotH - (v / maxVal) * plotH;
+
+      const legend = svg.parentElement.querySelector(".legend");
+      legend.innerHTML = "";
+      seriesList.forEach(s => {
+        const item = document.createElement("label");
+        item.className = "legend-item";
+
+        const toggle = document.createElement("input");
+        toggle.type = "checkbox";
+        toggle.checked = visibility[s.name];
+        toggle.setAttribute("aria-label", `Prikaži liniju: ${s.name}`);
+        toggle.style.accentColor = s.color;
+        toggle.addEventListener("change", () => {
+          visibility[s.name] = toggle.checked;
+          drawMultiLineChart(svgId, labels, seriesList);
+        });
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = s.color;
+
+        const name = document.createElement("span");
+        name.textContent = s.name;
+
+        item.append(toggle, dot, name);
+        legend.appendChild(item);
+      });
 
       let html = "";
       const gridSteps = 4;
@@ -433,19 +616,74 @@
         }
       });
 
-      seriesList.forEach(s => {
+      visibleSeries.forEach((s, seriesIndex) => {
         const coords = s.values.map((v, i) => `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`);
         if (s.fill) {
           const areaCoords = `${getX(0).toFixed(1)},${getY(0).toFixed(1)} ` + coords.join(" ") + ` ${getX(n - 1).toFixed(1)},${getY(0).toFixed(1)}`;
           html += `<polygon points="${areaCoords}" fill="${s.color}" fill-opacity="0.12" />`;
         }
         html += `<polyline fill="none" stroke="${s.color}" stroke-width="2.6" stroke-dasharray="${s.dash || ''}" points="${coords.join(" ")}" />`;
+        html += `<polyline class="chart-hit-line" data-series-index="${seriesIndex}" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" pointer-events="stroke" cursor="crosshair" points="${coords.join(" ")}" />`;
         const lastX = getX(n - 1);
         const lastY = getY(s.values[n - 1]);
-        html += `<circle cx="${lastX}" cy="${lastY}" r="4" fill="${s.color}" />`;
+        html += `<circle cx="${lastX}" cy="${lastY}" r="4" fill="${s.color}" pointer-events="none" />`;
       });
+      html += `<g class="chart-hover-dots" pointer-events="none">`;
+      visibleSeries.forEach(s => {
+        html += `<circle class="chart-hover-dot" r="5" fill="${s.color}" stroke="#0b1220" stroke-width="2" visibility="hidden" />`;
+      });
+      html += `</g>`;
 
       svg.innerHTML = html;
+
+      const tooltip = svg.parentElement.querySelector(".chart-tooltip");
+      const hoverDots = svg.querySelectorAll(".chart-hover-dot");
+      svg.querySelectorAll(".chart-hit-line").forEach(hitLine => {
+        const series = visibleSeries[Number(hitLine.getAttribute("data-series-index"))];
+        hitLine.addEventListener("pointermove", event => {
+          const svgRect = svg.getBoundingClientRect();
+          const wrapRect = svg.parentElement.getBoundingClientRect();
+          const viewX = ((event.clientX - svgRect.left) / svgRect.width) * W;
+          const fractionalIndex = Math.max(0, Math.min(n - 1, ((viewX - padL) / plotW) * (n - 1)));
+          const pointIndex = Math.round(fractionalIndex);
+          const lowerIndex = Math.floor(fractionalIndex);
+          const upperIndex = Math.min(n - 1, lowerIndex + 1);
+          const fraction = fractionalIndex - lowerIndex;
+          const hoveredValue = series.values[lowerIndex] + (series.values[upperIndex] - series.values[lowerIndex]) * fraction;
+          const hoveredY = getY(hoveredValue);
+          const yScale = svgRect.height / svg.viewBox.baseVal.height;
+          const overlappingSeries = visibleSeries.map((item, index) => {
+            const valueAtPointer = item.values[lowerIndex] + (item.values[upperIndex] - item.values[lowerIndex]) * fraction;
+            return { index, item, y: getY(valueAtPointer) };
+          }).filter(item => item.index === Number(hitLine.getAttribute("data-series-index"))
+            || Math.abs(item.y - hoveredY) * yScale <= 14);
+
+          hoverDots.forEach((dot, index) => {
+            if (overlappingSeries.some(item => item.index === index)) {
+              dot.setAttribute("cx", getX(pointIndex));
+              dot.setAttribute("cy", getY(visibleSeries[index].values[pointIndex]));
+              dot.setAttribute("visibility", "visible");
+            } else {
+              dot.setAttribute("visibility", "hidden");
+            }
+          });
+          tooltip.textContent = [
+            `${labels[pointIndex]} god.`,
+            ...overlappingSeries.map(item => `${item.item.name}: ${fmtEur(item.item.values[pointIndex])}`)
+          ].join("\n");
+          tooltip.style.borderColor = series.color;
+          tooltip.style.display = "block";
+
+          const left = event.clientX - wrapRect.left + 12;
+          const top = event.clientY - wrapRect.top + 12;
+          tooltip.style.left = `${Math.max(8, Math.min(left, wrapRect.width - tooltip.offsetWidth - 8))}px`;
+          tooltip.style.top = `${Math.max(8, Math.min(top, wrapRect.height - tooltip.offsetHeight - 8))}px`;
+        });
+        hitLine.addEventListener("pointerleave", () => {
+          tooltip.style.display = "none";
+          hoverDots.forEach(dot => dot.setAttribute("visibility", "hidden"));
+        });
+      });
     }
 
     function renderMain() {
@@ -453,28 +691,88 @@
       const monthly = Number(document.getElementById("inp-monthly").value);
       const rate = Number(document.getElementById("inp-rate").value);
       const years = Number(document.getElementById("inp-years").value);
+      const eventYearInput = document.getElementById("inp-event-year");
+      eventYearInput.max = years;
+      if (Number(eventYearInput.value) > years) {
+        eventYearInput.value = years;
+      }
+      const eventYear = Number(eventYearInput.value);
+      const withdrawalAmount = Number(document.getElementById("inp-withdrawal-amount").value);
+      const newMonthlyInput = document.getElementById("inp-new-monthly");
+      if (newMonthlyInput.dataset.customized !== "true") {
+        newMonthlyInput.value = monthly;
+      }
+      const newMonthly = Number(newMonthlyInput.value);
 
       document.getElementById("lbl-init").textContent = fmtEur(initSum);
       document.getElementById("lbl-monthly").textContent = fmtEur(monthly);
       document.getElementById("lbl-rate").textContent = rate.toFixed(1) + "%";
       document.getElementById("lbl-years").textContent = years + " god.";
+      document.getElementById("lbl-event-year").textContent = eventYear + " god.";
+      document.getElementById("lbl-withdrawal-amount").textContent = fmtEur(withdrawalAmount);
+      document.getElementById("lbl-new-monthly").textContent = fmtEur(newMonthly);
 
       const pts = calcSeriesMain(initSum, monthly, rate, years);
       const last = pts[pts.length - 1];
+      const amountAvailable = pts[eventYear].combo;
+      const withdrawalTaken = Math.min(withdrawalAmount, amountAvailable);
+      const adjustedPts = pts.map(p => {
+        if (p.year < eventYear) {
+          return { ...p, adjusted: p.combo };
+        }
+
+        const yearsAfterEvent = p.year - eventYear;
+        const monthsAfterEvent = yearsAfterEvent * 12;
+        const valueOfOriginalDca = calcDcaFutureValue(monthly, rate, monthsAfterEvent);
+        const valueOfNewDca = calcDcaFutureValue(newMonthly, rate, monthsAfterEvent);
+        const remainingAfterWithdrawal = withdrawalTaken * Math.pow(1 + rate / 100, yearsAfterEvent);
+        return {
+          ...p,
+          adjusted: Math.max(0, p.combo - valueOfOriginalDca + valueOfNewDca - remainingAfterWithdrawal)
+        };
+      });
+      const adjustedLast = adjustedPts[adjustedPts.length - 1];
+      const hasAdjustment = withdrawalAmount > 0 || newMonthly !== monthly;
 
       document.getElementById("m-invested").textContent = fmtEur(last.invested);
       document.getElementById("m-combo-end").textContent = fmtEur(last.combo);
       document.getElementById("m-dca-end").textContent = fmtEur(last.dca);
       document.getElementById("m-diff").textContent = (last.combo - last.dca >= 0 ? "+" : "") + fmtEur(last.combo - last.dca);
 
+      document.getElementById("conclusion-init").textContent = fmtEur(initSum);
+      document.getElementById("conclusion-monthly").textContent = fmtEur(monthly);
+      document.getElementById("conclusion-years").textContent = years + " god.";
+      document.getElementById("conclusion-rate").textContent = rate.toFixed(1) + "%";
+      document.getElementById("conclusion-invested").textContent = fmtEur(last.invested);
+      document.getElementById("conclusion-combo").textContent = fmtEur(last.combo);
+      document.getElementById("conclusion-dca").textContent = fmtEur(last.dca);
+      document.getElementById("conclusion-diff").textContent = (last.combo - last.dca >= 0 ? "+" : "") + fmtEur(last.combo - last.dca);
+      document.getElementById("th-adjusted").style.display = hasAdjustment ? "table-cell" : "none";
+      document.getElementById("adjustment-conclusion").style.display = hasAdjustment ? "block" : "none";
+      document.getElementById("conclusion-withdrawal-amount").textContent = fmtEur(withdrawalTaken);
+      document.getElementById("conclusion-new-monthly").textContent = fmtEur(newMonthly);
+      document.getElementById("conclusion-event-year").textContent = eventYear + " god.";
+      document.getElementById("conclusion-adjusted-end").textContent = fmtEur(adjustedLast.adjusted);
+      document.getElementById("adjustment-cap-note").style.display = withdrawalTaken < withdrawalAmount ? "inline" : "none";
+
+      const chartSeries = [
+        { name: "Početni ulog + mesečno", values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
+        { name: "Samo mesečni DCA", values: pts.map(p => p.dca), color: "#34d399", fill: false },
+        { name: "Uložena glavnica (kombinovano)", values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
+      ];
+      if (hasAdjustment) {
+        chartSeries.push({
+          name: "Nakon povlačenja i promene DCA",
+          values: adjustedPts.map(p => p.adjusted),
+          color: "#a78bfa",
+          fill: false,
+          dash: "6,4"
+        });
+      }
       drawMultiLineChart(
         "svg-main",
         pts.map(p => p.year),
-        [
-          { values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
-          { values: pts.map(p => p.dca), color: "#34d399", fill: false },
-          { values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
-        ]
+        chartSeries
       );
 
       const tbody = document.getElementById("tbl-main");
@@ -483,6 +781,7 @@
           <td>${p.year}. god.</td>
           <td>${fmtEur(p.invested)}</td>
           <td class="c1">${fmtEur(p.combo)}</td>
+          <td class="c4" style="display:${hasAdjustment ? "table-cell" : "none"};">${fmtEur(adjustedPts[p.year].adjusted)}</td>
           <td class="c2">${fmtEur(p.dca)}</td>
           <td class="c3">+${fmtEur(p.combo - p.dca)}</td>
         </tr>
@@ -494,52 +793,11 @@
       document.getElementById("inp-monthly").value = 100;
       document.getElementById("inp-rate").value = 8;
       document.getElementById("inp-years").value = 10;
+      document.getElementById("inp-event-year").value = 5;
+      document.getElementById("inp-withdrawal-amount").value = 0;
+      document.getElementById("inp-new-monthly").value = 100;
+      delete document.getElementById("inp-new-monthly").dataset.customized;
       renderMain();
-    }
-
-    function renderSat() {
-      const coreMo = Number(document.getElementById("inp-core-mo").value);
-      const coreR = Number(document.getElementById("inp-core-r").value);
-      const satQ = Number(document.getElementById("inp-sat-q").value);
-      const satR = Number(document.getElementById("inp-sat-r").value);
-      const years = Number(document.getElementById("inp-sat-y").value);
-
-      document.getElementById("lbl-core-mo").textContent = fmtEur(coreMo);
-      document.getElementById("lbl-core-r").textContent = coreR.toFixed(1) + "%";
-      document.getElementById("lbl-sat-q").textContent = fmtEur(satQ);
-      document.getElementById("lbl-sat-r").textContent = satR.toFixed(1) + "%";
-      document.getElementById("lbl-sat-y").textContent = years + " god.";
-
-      const rmCore = Math.pow(1 + coreR / 100, 1 / 12) - 1;
-      const rqSat = Math.pow(1 + satR / 100, 1 / 4) - 1;
-
-      const labels = [], coreArr = [], satArr = [], totArr = [];
-      for (let y = 0; y <= years; y++) {
-        const m = y * 12;
-        const q = y * 4;
-        const fvCore = coreR > 0 && m > 0 ? coreMo * (1 + rmCore) * ((Math.pow(1 + rmCore, m) - 1) / rmCore) : coreMo * m;
-        const fvSat = satR > 0 && q > 0 ? satQ * (1 + rqSat) * ((Math.pow(1 + rqSat, q) - 1) / rqSat) : satQ * q;
-        labels.push(y);
-        coreArr.push(fvCore);
-        satArr.push(fvSat);
-        totArr.push(fvCore + fvSat);
-      }
-
-      const invested = coreMo * 12 * years + satQ * 4 * years;
-      document.getElementById("s-invested").textContent = fmtEur(invested);
-      document.getElementById("s-total-end").textContent = fmtEur(totArr[totArr.length - 1]);
-      document.getElementById("s-core-end").textContent = fmtEur(coreArr[coreArr.length - 1]);
-      document.getElementById("s-sat-end").textContent = fmtEur(satArr[satArr.length - 1]);
-
-      drawMultiLineChart(
-        "svg-sat",
-        labels,
-        [
-          { values: totArr, color: "#38bdf8", fill: true },
-          { values: coreArr, color: "#34d399", fill: false },
-          { values: satArr, color: "#f59e0b", fill: false }
-        ]
-      );
     }
 
     let extraCount = 2;
@@ -567,6 +825,8 @@
         </div>
         <div class="chart-wrap">
           <svg id="svg-ex-${id}" viewBox="0 0 860 260" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="chart-tooltip" role="tooltip"></div>
+          <div class="legend"></div>
         </div>
         <div class="sliders-grid">
           <div class="control">
@@ -583,7 +843,7 @@
           </div>
           <div class="control">
             <div class="control-top"><span>Godine</span><span id="lbl-ex-y-${id}">10 god.</span></div>
-            <input type="range" id="inp-ex-y-${id}" min="1" max="25" step="1" value="10" oninput="renderExtra(${id})" />
+            <input type="range" id="inp-ex-y-${id}" min="1" max="35" step="1" value="10" oninput="renderExtra(${id})" />
           </div>
         </div>
       `;
@@ -611,14 +871,13 @@
         `svg-ex-${id}`,
         pts.map(p => p.year),
         [
-          { values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
-          { values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
+          { name: "Vrednost portfolija", values: pts.map(p => p.combo), color: "#38bdf8", fill: true },
+          { name: "Uložena glavnica", values: pts.map(p => p.invested), color: "#f59e0b", fill: false, dash: "5,4" }
         ]
       );
     }
 
     renderMain();
-    renderSat();
   </script>
 </body>
 </html>
